@@ -1,0 +1,1484 @@
+{
+  "info": {
+    "name": "CraveDash SOA - Review 2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run '1. Auth' first: the login requests save userToken and adminToken automatically."
+  },
+  "item": [
+    {
+      "name": "1. Auth (JWT)",
+      "item": [
+        {
+          "name": "Register USER",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ravi\",\n  \"password\": \"1234\",\n  \"role\": \"USER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\",\n  \"role\": \"ADMIN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login USER (saves userToken)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ravi\",\n  \"password\": \"1234\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.token) { pm.collectionVariables.set('userToken', j.token); }",
+                  "pm.test('login ok', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login ADMIN (saves adminToken)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.token) { pm.collectionVariables.set('adminToken', j.token); }",
+                  "pm.test('login ok', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login wrong password -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ravi\",\n  \"password\": \"wrong\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Profile (needs token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/auth/profile",
+            "description": ""
+          }
+        },
+        {
+          "name": "Profile without token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8000/auth/profile",
+            "description": ""
+          }
+        },
+        {
+          "name": "Validate token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/auth/validate",
+            "description": ""
+          }
+        },
+        {
+          "name": "Admin: all users (USER -> 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/auth/admin/users",
+            "description": ""
+          }
+        },
+        {
+          "name": "Admin: all users (ADMIN -> 200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/auth/admin/users",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Gateway + services",
+      "item": [
+        {
+          "name": "Restaurants without token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/restaurants",
+            "description": ""
+          }
+        },
+        {
+          "name": "Restaurants (USER)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/restaurants",
+            "description": ""
+          }
+        },
+        {
+          "name": "Add restaurant as USER -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/restaurants",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A2B\",\n  \"location\": \"Chennai\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Add restaurant as ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/restaurants",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A2B\",\n  \"location\": \"Chennai\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update restaurant 1 (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/restaurants/1",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A2B Veg\",\n  \"location\": \"Madurai\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Menu items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/menuitems",
+            "description": ""
+          }
+        },
+        {
+          "name": "Add menu item (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/menuitems",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dosa\",\n  \"price\": 80,\n  \"restaurantId\": 1,\n  \"available\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Place order (USER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"restaurantId\": 1,\n  \"items\": [\n    {\n      \"itemId\": 1,\n      \"name\": \"Dosa\",\n      \"quantity\": 2\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "All orders (USER)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders",
+            "description": ""
+          }
+        },
+        {
+          "name": "Make payment (USER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/PAYMENTSERVICE/payments",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 1,\n  \"userId\": 1,\n  \"amount\": 160.0\n}"
+            }
+          }
+        },
+        {
+          "name": "Unknown service -> 503",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/NOSUCHSERVICE/things",
+            "description": ""
+          }
+        },
+        {
+          "name": "Delete restaurant 1 (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/restaurants/1",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Traffic control (new task)",
+      "item": [
+        {
+          "name": "Traffic status (today: NORMAL or PEAK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/status",
+            "description": ""
+          }
+        },
+        {
+          "name": "Rules (limits, peak days, special dates)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/rules",
+            "description": ""
+          }
+        },
+        {
+          "name": "Simulate SATURDAY = peak day (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/simulate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"day\": \"SATURDAY\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Simulate TUESDAY = normal day (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/simulate",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"day\": \"TUESDAY\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Stop simulation (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/simulate",
+            "description": ""
+          }
+        },
+        {
+          "name": "Send this 6+ times fast -> 429 on peak day",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders",
+            "description": "On a peak day only 5 requests per minute are allowed per customer. Look at the X-RateLimit-Remaining and X-Traffic-Day-Type response headers."
+          }
+        },
+        {
+          "name": "Try limit for any customer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/try/kiran",
+            "description": ""
+          }
+        },
+        {
+          "name": "Usage of customer ravi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/customers/ravi",
+            "description": ""
+          }
+        },
+        {
+          "name": "Report per day",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/report",
+            "description": ""
+          }
+        },
+        {
+          "name": "Change PEAK limits (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/rules/PEAK",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perCustomerPerMinute\": 3,\n  \"perCustomerPerDay\": 30,\n  \"maxActiveCustomersPerMinute\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Change rules as USER -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/rules/PEAK",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perCustomerPerMinute\": 3,\n  \"perCustomerPerDay\": 30,\n  \"maxActiveCustomersPerMinute\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Invalid rule -> 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/rules/PEAK",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perCustomerPerMinute\": 0,\n  \"perCustomerPerDay\": 30,\n  \"maxActiveCustomersPerMinute\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Set peak weekdays (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/peak-days",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"days\": [\n    \"FRIDAY\",\n    \"SATURDAY\",\n    \"SUNDAY\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Add festival date (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/special-dates",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2027-01-14\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Remove festival date (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/special-dates/2027-01-14",
+            "description": ""
+          }
+        },
+        {
+          "name": "Reset counters (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/traffic/reset",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Direct service calls (no gateway)",
+      "item": [
+        {
+          "name": "Traffic status direct",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8006/api/traffic/status",
+            "description": ""
+          }
+        },
+        {
+          "name": "Traffic try direct (refresh many times)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8006/api/traffic/try/ravi",
+            "description": ""
+          }
+        },
+        {
+          "name": "Traffic check direct",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://localhost:8006/api/traffic/check",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"ravi\",\n  \"path\": \"/gateway/ORDERSERVICE/orders\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Traffic health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8006/actuator/health",
+            "description": ""
+          }
+        },
+        {
+          "name": "Gateway health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8000/actuator/health",
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. End-to-end order workflow (restaurant -> order -> payment -> tracking)",
+      "description": "Run '1. Auth' first. Run these requests in order: they save restaurantId, menuItemId, orderId automatically.",
+      "item": [
+        {
+          "name": "1. Add restaurant (ADMIN, saves restaurantId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/restaurants",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Saravana Bhavan\",\n  \"location\": \"Chennai\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.restaurant) { pm.collectionVariables.set('restaurantId', j.restaurant.id); }",
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Add menu item Dosa 80 (ADMIN, saves menuItemId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/menuitems",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dosa\",\n  \"price\": 80,\n  \"restaurantId\": {{restaurantId}},\n  \"available\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.menuItem) { pm.collectionVariables.set('menuItemId', j.menuItem.id); }",
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Add menu item NOT available (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/menuitems",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Filter Coffee\",\n  \"price\": 30,\n  \"restaurantId\": {{restaurantId}},\n  \"available\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.menuItem) { pm.collectionVariables.set('unavailableItemId', j.menuItem.id); }",
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Menu item with price 0 -> 400 validation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/menuitems",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vada\",\n  \"price\": 0,\n  \"restaurantId\": {{restaurantId}},\n  \"available\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function(){ pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Menu of the restaurant",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/RESTAURANTSERVICE/restaurants/{{restaurantId}}/menu",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Place order 2 x Dosa (USER, price from menu, saves orderId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"restaurantId\": {{restaurantId}},\n  \"items\": [\n    { \"itemId\": {{menuItemId}}, \"quantity\": 2 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.orderId) { pm.collectionVariables.set('orderId', j.orderId); }",
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });",
+                  "pm.test('total = 2 x 80 = 160', function(){ pm.expect(pm.response.json().totalAmount).to.eql(160); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Order with unavailable item -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"restaurantId\": {{restaurantId}},\n  \"items\": [\n    { \"itemId\": {{unavailableItemId}}, \"quantity\": 1 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function(){ pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Order with unknown item -> 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"restaurantId\": {{restaurantId}},\n  \"items\": [\n    { \"itemId\": 999999, \"quantity\": 1 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', function(){ pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Order details (status PLACED)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/{{orderId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Pay wrong amount -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/PAYMENTSERVICE/payments",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"userId\": 1,\n  \"amount\": 100,\n  \"paymentMethod\": \"UPI\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function(){ pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Pay amount 0 -> 400 validation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/PAYMENTSERVICE/payments",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"userId\": 1,\n  \"amount\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function(){ pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Pay correct amount 160 -> order becomes PAID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/PAYMENTSERVICE/payments",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"userId\": 1,\n  \"amount\": 160,\n  \"paymentMethod\": \"UPI\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });",
+                  "pm.test('order marked PAID', function(){ pm.expect(pm.response.json().orderStatus).to.eql('PAID'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Pay the same order again -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/PAYMENTSERVICE/payments",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"userId\": 1,\n  \"amount\": 160,\n  \"paymentMethod\": \"UPI\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', function(){ pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. Order details (status PAID)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/{{orderId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });",
+                  "pm.test('status PAID', function(){ pm.expect(pm.response.json().order.status).to.eql('PAID'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. Payments of the order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/PAYMENTSERVICE/payments/order/{{orderId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. Order history of user 1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/user/1",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. Change status as USER -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/{{orderId}}/status",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELIVERED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', function(){ pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. Status PREPARING (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/{{orderId}}/status",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PREPARING\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19. Status OUT_FOR_DELIVERY (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/{{orderId}}/status",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"OUT_FOR_DELIVERY\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20. Status DELIVERED (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/{{orderId}}/status",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELIVERED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function(){ pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21. Cancel a delivered order -> 409",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/{{orderId}}/status",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', function(){ pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22. Unknown status -> 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "http://localhost:8000/gateway/ORDERSERVICE/orders/{{orderId}}/status",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"FLYING\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', function(){ pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "restaurantId",
+      "value": ""
+    },
+    {
+      "key": "menuItemId",
+      "value": ""
+    },
+    {
+      "key": "unavailableItemId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    }
+  ]
+}

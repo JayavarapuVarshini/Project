@@ -1,0 +1,20 @@
+# Eclipse / IDE
+.metadata/
+.settings/
+.classpath
+.project
+.factorypath
+
+# Build output
+target/
+
+# Secrets (never push these)
+.env
+terraform/terraform.tfvars
+*.pem
+
+# Terraform working files
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/.terraform.lock.hcl

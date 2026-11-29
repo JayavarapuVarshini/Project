@@ -1,0 +1,107 @@
+# CraveDash - all microservices + PostgreSQL in Docker
+# Run:   docker compose up -d --build
+# Open:  http://<host>:8000  (API gateway)   http://<host>:9000  (Eureka dashboard)
+# Secrets come from the .env file (copy .env.example to .env).
+
+x-service-env: &service-env
+  EUREKA_URL: http://eurekaserver:9000/eureka/
+  EUREKA_PREFER_IP: "true"
+  DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-project}
+  DB_USERNAME: ${POSTGRES_USER:-postgres}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-post}
+  JWT_SECRET: ${JWT_SECRET:-cravedash-secret-key-for-jwt-authentication-2026}
+  JAVA_OPTS: "-Xms64m -Xmx256m"
+  TZ: Asia/Kolkata
+
+x-db-service: &db-service
+  restart: unless-stopped
+  environment: *service-env
+  depends_on:
+    postgres:
+      condition: service_healthy
+    eurekaserver:
+      condition: service_started
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cravedash-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-project}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-post}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-project}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  eurekaserver:
+    build: ./eurekaserver
+    image: cravedash/eurekaserver
+    container_name: eurekaserver
+    restart: unless-stopped
+    environment:
+      JAVA_OPTS: "-Xms64m -Xmx256m"
+    ports:
+      - "9000:9000"
+
+  authservice:
+    <<: *db-service
+    build: ./AuthService
+    image: cravedash/authservice
+    container_name: authservice
+
+  restaurantservice:
+    <<: *db-service
+    build: ./restaurantservice
+    image: cravedash/restaurantservice
+    container_name: restaurantservice
+
+  orderservice:
+    <<: *db-service
+    build: ./orderservice
+    image: cravedash/orderservice
+    container_name: orderservice
+
+  paymentservice:
+    <<: *db-service
+    build: ./PaymentService
+    image: cravedash/paymentservice
+    container_name: paymentservice
+
+  trafficservice:
+    build: ./trafficservice
+    image: cravedash/trafficservice
+    container_name: trafficservice
+    restart: unless-stopped
+    environment: *service-env
+    depends_on:
+      - eurekaserver
+
+  gateway:
+    build: ./gateway
+    image: cravedash/gateway
+    container_name: gateway
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      # fixed routes in GatewayRouteConfig (/auth/**, orders, restaurants)
+      AUTH_SERVICE_URL: http://authservice:8004
+      ORDER_SERVICE_URL: http://orderservice:8002
+      RESTAURANT_SERVICE_URL: http://restaurantservice:8001
+    ports:
+      - "8000:8000"
+    depends_on:
+      - eurekaserver
+      - authservice
+      - restaurantservice
+      - orderservice
+      - paymentservice
+      - trafficservice
+
+volumes:
+  pgdata:
