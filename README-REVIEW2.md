@@ -3,7 +3,6 @@
 **Deployment URL:** `http://<EC2-public-IP>:8000` (gateway) · **Eureka:** `http://<EC2-public-IP>:9000` – fill in after `terraform apply` (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ## Services and ports
-
 | Service | Port | Eureka na
 |---|---|---|
 | eurekaserver | 9000 | – (dashboard: http://localhost:9000) |
