@@ -4,7 +4,7 @@
 
 ## Services and ports
 
-| Service | Port | Eureka name |
+| Service | Port | Eureka na
 |---|---|---|
 | eurekaserver | 9000 | – (dashboard: http://localhost:9000) |
 | gateway | 8000 | GATEWAY |
