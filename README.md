@@ -7,7 +7,7 @@ A food-ordering backend built from 7 Spring Boot microservices with service disc
 | **Deployment URL (API gateway)** | http://13.203.183.253:8000 |
 | **Eureka dashboard** | http://13.203.183.253:9000 |
 | **Health check** | http://13.203.183.253:8000/actuator/health |
-| **GitHub** | https://github.com/YOUR-NAME/cravedash |
+| **GitHub** | https://github.com/JayavarapuVarshini/Project.git |
 
 > The deployment URL works only while the AWS server is running.
 
